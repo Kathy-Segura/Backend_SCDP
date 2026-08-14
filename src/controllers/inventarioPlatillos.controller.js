@@ -9,8 +9,11 @@ import {
   quitarIngredienteDePlatillo,
   obtenerResumenEdicion,
   actualizarPlatillo,
-  eliminarPlatillo
+  eliminarPlatillo,
+  reactivarPlatillo
 } from '../models/inventarioPlatillos.model.js';
+
+const ESTADOS_VALIDOS = ['activos', 'inactivos', 'todos'];
 
 // Cards del encabezado (total de platillos, total de categorías de platillo)
 export const getResumen = async (req, res, next) => {
@@ -32,13 +35,16 @@ export const getCategorias = async (req, res, next) => {
   }
 };
 
-// Tabla principal (soporta ?search= y ?categoria_id=)
+// Tabla principal (soporta ?search=, ?categoria_id= y ?estado=)
 export const getPlatillos = async (req, res, next) => {
   try {
-    const { search, categoria_id } = req.query;
+    const { search, categoria_id, estado } = req.query;
+    const estadoNormalizado = ESTADOS_VALIDOS.includes(estado) ? estado : 'activos';
+
     const data = await listarPlatillos({
       search: search?.trim() || null,
-      categoriaId: categoria_id ? Number(categoria_id) : null
+      categoriaId: categoria_id ? Number(categoria_id) : null,
+      estado: estadoNormalizado
     });
     res.json({ status: 'ok', data });
   } catch (error) {
@@ -82,9 +88,7 @@ export const getUnidadesMedida = async (req, res, next) => {
   }
 };
 
-// Botón "Agregar ingrediente": se guarda de inmediato (no espera al botón
-// "Guardar cambios") y regresa ya la mini tabla + las 3 cards actualizadas,
-// para que el front no tenga que pedirlas aparte.
+// Botón "Agregar ingrediente": se guarda de inmediato
 export const postAgregarIngrediente = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -107,7 +111,6 @@ export const postAgregarIngrediente = async (req, res, next) => {
     const data = await obtenerResumenEdicion(id);
     res.json({ status: 'ok', message: 'Ingrediente agregado a la receta', data });
   } catch (error) {
-    // Errores de negocio que vienen de RAISE EXCEPTION en el procedure/función SQL
     if (error.message?.includes('descontinuado') || error.message?.includes('no existe')) {
       return res.status(422).json({ status: 'error', message: error.message });
     }
@@ -115,7 +118,7 @@ export const postAgregarIngrediente = async (req, res, next) => {
   }
 };
 
-// Quitar una línea de la receta (complemento, no estaba en la lista original)
+// Quitar una línea de la receta
 export const deleteIngredienteDePlatillo = async (req, res, next) => {
   try {
     const { id, ingredienteId } = req.params;
@@ -160,6 +163,20 @@ export const deletePlatillo = async (req, res, next) => {
     await eliminarPlatillo(id);
     res.json({ status: 'ok', message: 'Platillo desactivado correctamente' });
   } catch (error) {
+    next(error);
+  }
+};
+
+// NUEVO: Botón "Activar" (reactiva un platillo dado de baja)
+export const putReactivarPlatillo = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    await reactivarPlatillo(id);
+    res.json({ status: 'ok', message: 'Platillo reactivado correctamente' });
+  } catch (error) {
+    if (error.message?.includes('no existe')) {
+      return res.status(422).json({ status: 'error', message: error.message });
+    }
     next(error);
   }
 };

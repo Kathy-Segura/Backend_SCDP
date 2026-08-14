@@ -10,7 +10,8 @@ import {
   postAgregarIngrediente,
   deleteIngredienteDePlatillo,
   putActualizarPlatillo,
-  deletePlatillo
+  deletePlatillo,
+  putReactivarPlatillo
 } from '../controllers/inventarioPlatillos.controller.js';
 
 const router = Router();
@@ -19,12 +20,8 @@ const router = Router();
  * @swagger
  * /api/dishes-inventory/summary:
  *   get:
- *     tags:
- *       - Modulo de Inventario de Platillos
+ *     tags: [Modulo de Inventario de Platillos]
  *     summary: Cards del encabezado (total de platillos, total de categorías de platillo)
- *     responses:
- *       200:
- *         description: Resumen del módulo
  */
 router.get('/dishes-inventory/summary', verificarAuth, getResumen);
 
@@ -32,12 +29,8 @@ router.get('/dishes-inventory/summary', verificarAuth, getResumen);
  * @swagger
  * /api/dishes-inventory/categories:
  *   get:
- *     tags:
- *       - Modulo de Inventario de Platillos
+ *     tags: [Modulo de Inventario de Platillos]
  *     summary: Lista las categorías de platillo con al menos un platillo activo (combo de filtro)
- *     responses:
- *       200:
- *         description: Lista de categorías
  */
 router.get('/dishes-inventory/categories', verificarAuth, getCategorias);
 
@@ -45,9 +38,8 @@ router.get('/dishes-inventory/categories', verificarAuth, getCategorias);
  * @swagger
  * /api/dishes-inventory:
  *   get:
- *     tags:
- *       - Modulo de Inventario de Platillos
- *     summary: Tabla principal de platillos (soporta ?search= y ?categoria_id=)
+ *     tags: [Modulo de Inventario de Platillos]
+ *     summary: Tabla principal de platillos (soporta ?search=, ?categoria_id= y ?estado=)
  *     parameters:
  *       - in: query
  *         name: search
@@ -56,6 +48,10 @@ router.get('/dishes-inventory/categories', verificarAuth, getCategorias);
  *       - in: query
  *         name: categoria_id
  *         schema: { type: integer }
+ *       - in: query
+ *         name: estado
+ *         schema: { type: string, enum: [activos, inactivos, todos], default: activos }
+ *         description: NUEVO - permite ver/buscar platillos dados de baja para reactivarlos
  *     responses:
  *       200:
  *         description: Platillos con costo y margen
@@ -66,12 +62,8 @@ router.get('/dishes-inventory', verificarAuth, getPlatillos);
  * @swagger
  * /api/dishes-inventory/ingredient-options:
  *   get:
- *     tags:
- *       - Modulo de Inventario de Platillos
+ *     tags: [Modulo de Inventario de Platillos]
  *     summary: Ingredientes activos para el combo "agregar ingrediente" del modal Editar
- *     responses:
- *       200:
- *         description: Lista de ingredientes disponibles
  */
 router.get('/dishes-inventory/ingredient-options', verificarAuth, getIngredientesDisponibles);
 
@@ -79,12 +71,8 @@ router.get('/dishes-inventory/ingredient-options', verificarAuth, getIngrediente
  * @swagger
  * /api/dishes-inventory/units:
  *   get:
- *     tags:
- *       - Modulo de Inventario de Platillos
+ *     tags: [Modulo de Inventario de Platillos]
  *     summary: Catálogo de unidades de medida para el modal Editar
- *     responses:
- *       200:
- *         description: Lista de unidades de medida
  */
 router.get('/dishes-inventory/units', verificarAuth, getUnidadesMedida);
 
@@ -92,8 +80,7 @@ router.get('/dishes-inventory/units', verificarAuth, getUnidadesMedida);
  * @swagger
  * /api/dishes-inventory/{id}:
  *   get:
- *     tags:
- *       - Modulo de Inventario de Platillos
+ *     tags: [Modulo de Inventario de Platillos]
  *     summary: Botón "Ver" - encabezado del platillo y tabla de ingredientes de la receta
  *     parameters:
  *       - in: path
@@ -101,10 +88,8 @@ router.get('/dishes-inventory/units', verificarAuth, getUnidadesMedida);
  *         required: true
  *         schema: { type: integer }
  *     responses:
- *       200:
- *         description: Detalle del platillo
- *       404:
- *         description: El platillo no existe
+ *       200: { description: Detalle del platillo }
+ *       404: { description: El platillo no existe }
  */
 router.get('/dishes-inventory/:id', verificarAuth, getDetalle);
 
@@ -112,8 +97,7 @@ router.get('/dishes-inventory/:id', verificarAuth, getDetalle);
  * @swagger
  * /api/dishes-inventory/{id}/ingredients:
  *   post:
- *     tags:
- *       - Modulo de Inventario de Platillos
+ *     tags: [Modulo de Inventario de Platillos]
  *     summary: Botón "Agregar ingrediente" del modal Editar (se guarda de inmediato)
  *     parameters:
  *       - in: path
@@ -131,12 +115,9 @@ router.get('/dishes-inventory/:id', verificarAuth, getDetalle);
  *               cantidad: { type: number }
  *               unidad_id: { type: integer }
  *     responses:
- *       200:
- *         description: Ingrediente agregado, regresa la mini tabla y las 3 cards actualizadas
- *       400:
- *         description: Datos faltantes o inválidos
- *       422:
- *         description: Ingrediente inexistente o descontinuado
+ *       200: { description: Ingrediente agregado, regresa la mini tabla y las 3 cards actualizadas }
+ *       400: { description: Datos faltantes o inválidos }
+ *       422: { description: Ingrediente inexistente o descontinuado }
  */
 router.post('/dishes-inventory/:id/ingredients', verificarAuth, postAgregarIngrediente);
 
@@ -144,9 +125,8 @@ router.post('/dishes-inventory/:id/ingredients', verificarAuth, postAgregarIngre
  * @swagger
  * /api/dishes-inventory/{id}/ingredients/{ingredienteId}:
  *   delete:
- *     tags:
- *       - Modulo de Inventario de Platillos
- *     summary: Quita una línea de la receta (complemento, opcional en el front)
+ *     tags: [Modulo de Inventario de Platillos]
+ *     summary: Quita una línea de la receta
  *     parameters:
  *       - in: path
  *         name: id
@@ -157,10 +137,8 @@ router.post('/dishes-inventory/:id/ingredients', verificarAuth, postAgregarIngre
  *         required: true
  *         schema: { type: integer }
  *     responses:
- *       200:
- *         description: Ingrediente quitado, regresa la mini tabla y las 3 cards actualizadas
- *       422:
- *         description: Ese ingrediente no está en la receta de este platillo
+ *       200: { description: Ingrediente quitado, regresa la mini tabla y las 3 cards actualizadas }
+ *       422: { description: Ese ingrediente no está en la receta de este platillo }
  */
 router.delete('/dishes-inventory/:id/ingredients/:ingredienteId', verificarAuth, deleteIngredienteDePlatillo);
 
@@ -168,8 +146,7 @@ router.delete('/dishes-inventory/:id/ingredients/:ingredienteId', verificarAuth,
  * @swagger
  * /api/dishes-inventory/{id}:
  *   put:
- *     tags:
- *       - Modulo de Inventario de Platillos
+ *     tags: [Modulo de Inventario de Platillos]
  *     summary: Botón "Guardar cambios" del modal Editar (nombre, categoría y/o precio de venta)
  *     parameters:
  *       - in: path
@@ -187,10 +164,8 @@ router.delete('/dishes-inventory/:id/ingredients/:ingredienteId', verificarAuth,
  *               categoria_id: { type: integer }
  *               precio_venta: { type: number }
  *     responses:
- *       200:
- *         description: Platillo actualizado
- *       422:
- *         description: El platillo no existe o el nombre ya está en uso en ese restaurante
+ *       200: { description: Platillo actualizado }
+ *       422: { description: El platillo no existe o el nombre ya está en uso en ese restaurante }
  */
 router.put('/dishes-inventory/:id', verificarAuth, putActualizarPlatillo);
 
@@ -198,8 +173,7 @@ router.put('/dishes-inventory/:id', verificarAuth, putActualizarPlatillo);
  * @swagger
  * /api/dishes-inventory/{id}:
  *   delete:
- *     tags:
- *       - Modulo de Inventario de Platillos
+ *     tags: [Modulo de Inventario de Platillos]
  *     summary: Botón "Eliminar" (baja lógica, activo=false)
  *     parameters:
  *       - in: path
@@ -207,9 +181,25 @@ router.put('/dishes-inventory/:id', verificarAuth, putActualizarPlatillo);
  *         required: true
  *         schema: { type: integer }
  *     responses:
- *       200:
- *         description: Platillo desactivado
+ *       200: { description: Platillo desactivado }
  */
 router.delete('/dishes-inventory/:id', verificarAuth, deletePlatillo);
+
+/**
+ * @swagger
+ * /api/dishes-inventory/{id}/reactivate:
+ *   put:
+ *     tags: [Modulo de Inventario de Platillos]
+ *     summary: NUEVO - Botón "Activar" (reactiva un platillo dado de baja)
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: integer }
+ *     responses:
+ *       200: { description: Platillo reactivado }
+ *       422: { description: El platillo no existe }
+ */
+router.put('/dishes-inventory/:id/reactivate', verificarAuth, putReactivarPlatillo);
 
 export default router;

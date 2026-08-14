@@ -25,13 +25,17 @@ export const listarCategorias = async () => {
   return rows;
 };
 
-// --- Tabla principal (búsqueda automática + filtro por categoría) ---
-export const listarPlatillos = async ({ search, categoriaId }) => {
+// --- Tabla principal (búsqueda automática + filtro por categoría + estado) ---
+// NOTA: el 4to parámetro (p_estado) es NUEVO. fn_filtrar_platillos necesita
+// soportarlo en la base de datos (ver sql_sugerido_reactivar_platillo.sql)
+// para que esto realmente filtre inactivos/todos; mientras tanto seguirá
+// devolviendo solo activos sin importar qué mandes acá.
+export const listarPlatillos = async ({ search, categoriaId, estado }) => {
   const { rows } = await pool.query(
     `SELECT platillo_id, platillo, categoria, costo, precio_venta, margen_bruto,
             ROUND(margen_sobre_costo * 100, 2) AS pct_margen_costo
-       FROM ${SCHEMA}.fn_filtrar_platillos(NULL, $1, $2)`,
-    [categoriaId || null, search || null]
+       FROM ${SCHEMA}.fn_filtrar_platillos(NULL, $1, $2, $3)`,
+    [categoriaId || null, search || null, estado || 'activos']
   );
   return rows;
 };
@@ -82,8 +86,7 @@ export const agregarIngredienteAPlatillo = async ({ platilloId, ingredienteId, c
   );
 };
 
-// --- Quitar una línea de la receta -> sp_eliminar_ingrediente_platillo
-//     (complemento: no estaba en la lista original) ---
+// --- Quitar una línea de la receta -> sp_eliminar_ingrediente_platillo ---
 export const quitarIngredienteDePlatillo = async ({ platilloId, ingredienteId }) => {
   await pool.query(
     `CALL ${SCHEMA}.sp_eliminar_ingrediente_platillo($1, $2)`,
@@ -91,8 +94,7 @@ export const quitarIngredienteDePlatillo = async ({ platilloId, ingredienteId })
   );
 };
 
-// --- Mini tabla + 3 cards del modal Editar (se recalcula solo, se
-//     vuelve a pedir después de agregar/quitar un ingrediente) ---
+// --- Mini tabla + 3 cards del modal Editar ---
 export const obtenerResumenEdicion = async (id) => {
   const { rows: receta } = await pool.query(
     `SELECT ingrediente_id, ingrediente, cantidad_receta, unidad_receta, costo_subtotal
@@ -112,8 +114,7 @@ export const obtenerResumenEdicion = async (id) => {
   return { receta, resumen: margen || null };
 };
 
-// --- Botón "Guardar cambios": nombre, categoría y/o precio de venta.
-//     No toca la receta, eso lo hace agregarIngredienteAPlatillo. ---
+// --- Botón "Guardar cambios": nombre, categoría y/o precio de venta ---
 export const actualizarPlatillo = async ({ id, nombre, categoriaId, precioVenta }) => {
   await pool.query(
     `CALL ${SCHEMA}.sp_actualizar_platillo($1, $2, $3, $4)`,
@@ -124,4 +125,10 @@ export const actualizarPlatillo = async ({ id, nombre, categoriaId, precioVenta 
 // --- Botón "Eliminar" (baja lógica, siempre activo=false) ---
 export const eliminarPlatillo = async (id) => {
   await pool.query(`CALL ${SCHEMA}.sp_eliminar_platillo($1)`, [id]);
+};
+
+// --- NUEVO: Botón "Activar" (reactivar un platillo dado de baja) ---
+// Requiere sp_reactivar_platillo en la base (ver sql_sugerido_reactivar_platillo.sql).
+export const reactivarPlatillo = async (id) => {
+  await pool.query(`CALL ${SCHEMA}.sp_reactivar_platillo($1)`, [id]);
 };
