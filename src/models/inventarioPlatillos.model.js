@@ -25,17 +25,17 @@ export const listarCategorias = async () => {
   return rows;
 };
 
-// --- Tabla principal (búsqueda automática + filtro por categoría + estado) ---
-// NOTA: el 4to parámetro (p_estado) es NUEVO. fn_filtrar_platillos necesita
-// soportarlo en la base de datos (ver sql_sugerido_reactivar_platillo.sql)
-// para que esto realmente filtre inactivos/todos; mientras tanto seguirá
-// devolviendo solo activos sin importar qué mandes acá.
-export const listarPlatillos = async ({ search, categoriaId, estado }) => {
+// --- Tabla principal (búsqueda automática + filtro por categoría) ---
+// Ya no existe el filtro de estado: fn_filtrar_platillos se redujo a 3
+// parámetros (restaurante, categoría, búsqueda) y devuelve activos +
+// inactivos que coincidan con el texto buscado, incluyendo la columna
+// `activo` para que el front resuelva el render inline.
+export const listarPlatillos = async ({ search, categoriaId }) => {
   const { rows } = await pool.query(
     `SELECT platillo_id, platillo, categoria, costo, precio_venta, margen_bruto,
-            ROUND(margen_sobre_costo * 100, 2) AS pct_margen_costo
-       FROM ${SCHEMA}.fn_filtrar_platillos(NULL, $1, $2, $3)`,
-    [categoriaId || null, search || null, estado || 'activos']
+            ROUND(margen_sobre_costo * 100, 2) AS pct_margen_costo, activo
+       FROM ${SCHEMA}.fn_filtrar_platillos(NULL, $1, $2)`,
+    [categoriaId || null, search || null]
   );
   return rows;
 };

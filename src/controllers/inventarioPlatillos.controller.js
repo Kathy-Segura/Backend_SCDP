@@ -13,8 +13,6 @@ import {
   reactivarPlatillo
 } from '../models/inventarioPlatillos.model.js';
 
-const ESTADOS_VALIDOS = ['activos', 'inactivos', 'todos'];
-
 // Cards del encabezado (total de platillos, total de categorías de platillo)
 export const getResumen = async (req, res, next) => {
   try {
@@ -35,16 +33,14 @@ export const getCategorias = async (req, res, next) => {
   }
 };
 
-// Tabla principal (soporta ?search=, ?categoria_id= y ?estado=)
+// Tabla principal (soporta ?search= y ?categoria_id=)
 export const getPlatillos = async (req, res, next) => {
   try {
-    const { search, categoria_id, estado } = req.query;
-    const estadoNormalizado = ESTADOS_VALIDOS.includes(estado) ? estado : 'activos';
+    const { search, categoria_id } = req.query;
 
     const data = await listarPlatillos({
       search: search?.trim() || null,
-      categoriaId: categoria_id ? Number(categoria_id) : null,
-      estado: estadoNormalizado
+      categoriaId: categoria_id ? Number(categoria_id) : null
     });
     res.json({ status: 'ok', data });
   } catch (error) {
