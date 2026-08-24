@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { registrar, login } from '../controllers/auth.controller.js';
+import { registrar, login, solicitarRecuperacion, restablecerPassword } from '../controllers/auth.controller.js';
 
 const router = Router();
 
@@ -54,5 +54,8 @@ router.post('/auth/register', registrar);
  *         description: Credenciales inválidas
  */
 router.post('/auth/login', login);
+
+router.post('/auth/forgot-password', solicitarRecuperacion);
+router.post('/auth/reset-password', restablecerPassword);
 
 export default router;
