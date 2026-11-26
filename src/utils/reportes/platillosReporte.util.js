@@ -20,11 +20,19 @@ export const formatearNumero = (valor) => {
   return n === null ? '-' : formatoNumero.format(n);
 };
 
-// Columna combinada "M Bruto / %M costo", p. ej. "219.91 / 477.08 %"
+// Montos en córdobas, igual que la tabla del front (cs() en utils.ts): "C$ 266.00"
+export const MONEDA = 'C$';
+
+export const formatearMoneda = (valor) => {
+  const n = aNumero(valor);
+  return n === null ? '-' : `${MONEDA} ${formatoNumero.format(n)}`;
+};
+
+// Columna combinada "M Bruto / %M costo", p. ej. "C$ 219.91 / 477.08 %"
 export const formatearMargen = (margenBruto, pctMargenCosto) => {
   const pct = aNumero(pctMargenCosto);
   const pctTexto = pct === null ? '-' : `${formatoNumero.format(pct)} %`;
-  return `${formatearNumero(margenBruto)} / ${pctTexto}`;
+  return `${formatearMoneda(margenBruto)} / ${pctTexto}`;
 };
 
 export const fechaGeneracion = () =>

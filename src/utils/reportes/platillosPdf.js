@@ -1,6 +1,6 @@
 import PDFDocument from 'pdfkit';
 import {
-  formatearNumero,
+  formatearMoneda,
   formatearMargen,
   fechaGeneracion,
   describirFiltros,
@@ -11,7 +11,7 @@ const MARGEN = 40;
 const ALTO_FILA = 20;
 const RELLENO = 5;
 // Proporción del ancho útil para cada columna (suma 1)
-const PROPORCIONES = [0.32, 0.2, 0.14, 0.14, 0.2];
+const PROPORCIONES = [0.3, 0.18, 0.14, 0.14, 0.24];
 const ALINEACIONES = ['left', 'left', 'right', 'right', 'right'];
 
 // Genera el PDF en memoria y devuelve un Buffer
@@ -89,8 +89,8 @@ export const generarPdfPlatillos = (platillos, filtros) =>
         [
           p.platillo,
           p.categoria,
-          formatearNumero(p.precio_venta),
-          formatearNumero(p.costo),
+          formatearMoneda(p.precio_venta),
+          formatearMoneda(p.costo),
           formatearMargen(p.margen_bruto, p.pct_margen_costo)
         ],
         y,
