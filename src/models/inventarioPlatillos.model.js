@@ -30,12 +30,14 @@ export const listarCategorias = async () => {
 // parámetros (restaurante, categoría, búsqueda) y devuelve activos +
 // inactivos que coincidan con el texto buscado, incluyendo la columna
 // `activo` para que el front resuelva el render inline.
-export const listarPlatillos = async ({ search, categoriaId }) => {
+// restauranteId es opcional (lo usa el reporte); la tabla principal no lo envía
+// y sigue pasando NULL como antes.
+export const listarPlatillos = async ({ search, categoriaId, restauranteId = null }) => {
   const { rows } = await pool.query(
     `SELECT platillo_id, platillo, categoria, costo, precio_venta, margen_bruto,
             ROUND(margen_sobre_costo * 100, 2) AS pct_margen_costo, activo
-       FROM ${SCHEMA}.fn_filtrar_platillos(NULL, $1, $2)`,
-    [categoriaId || null, search || null]
+       FROM ${SCHEMA}.fn_filtrar_platillos($3::smallint, $1, $2)`,
+    [categoriaId || null, search || null, restauranteId || null]
   );
   return rows;
 };

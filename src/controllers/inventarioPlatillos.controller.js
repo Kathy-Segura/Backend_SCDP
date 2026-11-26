@@ -12,6 +12,90 @@ import {
   eliminarPlatillo,
   reactivarPlatillo
 } from '../models/inventarioPlatillos.model.js';
+// Reutiliza la consulta existente de /api/dishes/restaurants (módulo Crear platillo)
+import { listarRestaurantes } from '../models/platillo.model.js';
+import { generarExcelPlatillos } from '../utils/reportes/platillosExcel.js';
+import { generarPdfPlatillos } from '../utils/reportes/platillosPdf.js';
+
+const FORMATOS_REPORTE = {
+  pdf: {
+    generar: generarPdfPlatillos,
+    contentType: 'application/pdf',
+    extension: 'pdf'
+  },
+  xlsx: {
+    generar: generarExcelPlatillos,
+    contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    extension: 'xlsx'
+  }
+};
+
+// Botón "Exportar" (PDF / Excel). Solo lectura: reutiliza la misma consulta
+// de la tabla principal (fn_filtrar_platillos) con los mismos filtros.
+export const getReportePlatillos = async (req, res, next) => {
+  try {
+    const formato = String(req.query.formato || '').toLowerCase();
+    const config = FORMATOS_REPORTE[formato];
+
+    if (!config) {
+      return res.status(400).json({
+        status: 'error',
+        message: 'El parámetro formato debe ser "pdf" o "xlsx"'
+      });
+    }
+
+    const search = req.query.search?.trim() || null;
+    const categoriaId = req.query.categoria_id ? Number(req.query.categoria_id) : null;
+    const restauranteId = req.query.restaurante_id ? Number(req.query.restaurante_id) : null;
+    const margenMax = req.query.margen_max !== undefined && req.query.margen_max !== ''
+      ? Number(req.query.margen_max)
+      : null;
+
+    if (categoriaId !== null && !Number.isInteger(categoriaId)) {
+      return res.status(400).json({ status: 'error', message: 'categoria_id debe ser un número entero' });
+    }
+    if (restauranteId !== null && !Number.isInteger(restauranteId)) {
+      return res.status(400).json({ status: 'error', message: 'restaurante_id debe ser un número entero' });
+    }
+    if (margenMax !== null && !Number.isFinite(margenMax)) {
+      return res.status(400).json({ status: 'error', message: 'margen_max debe ser un número (porcentaje sobre costo)' });
+    }
+
+    // fn_filtrar_platillos también devuelve inactivos; el reporte solo lleva activos.
+    // margen_max: solo platillos cuyo %M sobre costo sea menor o igual al valor indicado.
+    const platillos = (await listarPlatillos({ search, categoriaId, restauranteId }))
+      .filter((p) => p.activo)
+      .filter((p) => margenMax === null
+        || (p.pct_margen_costo !== null && Number(p.pct_margen_costo) <= margenMax));
+
+    let restauranteNombre = null;
+    if (restauranteId) {
+      const restaurantes = await listarRestaurantes();
+      restauranteNombre = restaurantes.find((r) => r.id === restauranteId)?.nombre_restaurante
+        || `#${restauranteId}`;
+    }
+
+    const filtros = {
+      search,
+      categoriaNombre: categoriaId ? platillos[0]?.categoria || `#${categoriaId}` : null,
+      restauranteNombre,
+      margenMax
+    };
+
+    const archivo = await config.generar(platillos, filtros);
+    const fecha = new Date().toISOString().slice(0, 10);
+
+    res.setHeader('Content-Type', config.contentType);
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="reporte-platillos-${fecha}.${config.extension}"`
+    );
+    res.setHeader('Cache-Control', 'no-store');
+    res.send(Buffer.from(archivo));
+  } catch (error) {
+    next(error);
+  }
+};
 
 // Cards del encabezado (total de platillos, total de categorías de platillo)
 export const getResumen = async (req, res, next) => {

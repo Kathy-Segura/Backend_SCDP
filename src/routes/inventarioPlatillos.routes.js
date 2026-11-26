@@ -11,7 +11,8 @@ import {
   deleteIngredienteDePlatillo,
   putActualizarPlatillo,
   deletePlatillo,
-  putReactivarPlatillo
+  putReactivarPlatillo,
+  getReportePlatillos
 } from '../controllers/inventarioPlatillos.controller.js';
 
 const router = Router();
@@ -57,6 +58,42 @@ router.get('/dishes-inventory/categories', verificarAuth, getCategorias);
  *         description: Platillos con costo y margen
  */
 router.get('/dishes-inventory', verificarAuth, getPlatillos);
+
+// IMPORTANTE: esta ruta debe quedar antes de '/dishes-inventory/:id',
+// de lo contrario Express tomaría "report" como un id.
+/**
+ * @swagger
+ * /api/dishes-inventory/report:
+ *   get:
+ *     tags: [Modulo de Inventario de Platillos]
+ *     summary: Botón "Exportar" - descarga los platillos activos en PDF o Excel (solo lectura)
+ *     parameters:
+ *       - in: query
+ *         name: formato
+ *         required: true
+ *         schema: { type: string, enum: [pdf, xlsx] }
+ *       - in: query
+ *         name: search
+ *         schema: { type: string }
+ *         description: Mismo filtro por nombre que la tabla principal
+ *       - in: query
+ *         name: categoria_id
+ *         schema: { type: integer }
+ *       - in: query
+ *         name: restaurante_id
+ *         schema: { type: integer }
+ *         description: Solo platillos de ese restaurante (lista en /api/dishes/restaurants)
+ *       - in: query
+ *         name: margen_max
+ *         schema: { type: number }
+ *         description: Solo platillos con %M sobre costo menor o igual a este valor (ej. 150)
+ *     responses:
+ *       200:
+ *         description: Archivo PDF o XLSX (Content-Disposition attachment)
+ *       400: { description: Algún parámetro es inválido }
+ *       401: { description: Token no proporcionado o inválido }
+ */
+router.get('/dishes-inventory/report', verificarAuth, getReportePlatillos);
 
 /**
  * @swagger
