@@ -43,7 +43,7 @@ export const fechaGeneracion = () =>
   }).format(new Date());
 
 // Texto con los filtros aplicados, para el encabezado del reporte
-export const describirFiltros = ({ search, categoriaNombre, restauranteNombre, margenMax }) => {
+export const describirFiltros = ({ search, categoriaNombre, restauranteNombre, margenMax, ordenEtiqueta, limite }) => {
   const partes = [];
   if (restauranteNombre) partes.push(`Restaurante: ${restauranteNombre}`);
   if (categoriaNombre) partes.push(`Categoría: ${categoriaNombre}`);
@@ -51,6 +51,8 @@ export const describirFiltros = ({ search, categoriaNombre, restauranteNombre, m
     partes.push(`%M costo hasta ${formatoNumero.format(margenMax)} %`);
   }
   if (search) partes.push(`Búsqueda: "${search}"`);
+  if (ordenEtiqueta) partes.push(`Orden: ${ordenEtiqueta}`);
+  if (limite) partes.push(`Primeros ${limite}`);
   return partes.length ? partes.join('   |   ') : 'Sin filtros (todos los platillos activos)';
 };
 

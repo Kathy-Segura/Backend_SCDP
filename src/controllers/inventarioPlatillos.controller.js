@@ -17,6 +17,28 @@ import { listarRestaurantes } from '../models/platillo.model.js';
 import { generarExcelPlatillos } from '../utils/reportes/platillosExcel.js';
 import { generarPdfPlatillos } from '../utils/reportes/platillosPdf.js';
 
+// Orden opcional del reporte (se aplica en memoria, no cambia la consulta).
+// Los valores nulos siempre van al final.
+const aNum = (v) => (v === null || v === undefined || v === '' ? null : Number(v));
+const compararNumeros = (campo, direccion) => (a, b) => {
+  const x = aNum(a[campo]);
+  const y = aNum(b[campo]);
+  if (x === null && y === null) return 0;
+  if (x === null) return 1;
+  if (y === null) return -1;
+  return direccion === 'asc' ? x - y : y - x;
+};
+
+const ORDENES_REPORTE = {
+  nombre: { etiqueta: 'Nombre A-Z', comparar: (a, b) => String(a.platillo).localeCompare(String(b.platillo), 'es') },
+  margen_asc: { etiqueta: 'Menor %M/costo', comparar: compararNumeros('pct_margen_costo', 'asc') },
+  margen_desc: { etiqueta: 'Mayor %M/costo', comparar: compararNumeros('pct_margen_costo', 'desc') },
+  costo_desc: { etiqueta: 'Mayor costo', comparar: compararNumeros('costo', 'desc') },
+  precio_desc: { etiqueta: 'Mayor precio de venta', comparar: compararNumeros('precio_venta', 'desc') }
+};
+
+const LIMITE_MAXIMO_REPORTE = 10000;
+
 const FORMATOS_REPORTE = {
   pdf: {
     generar: generarPdfPlatillos,
@@ -61,12 +83,33 @@ export const getReportePlatillos = async (req, res, next) => {
       return res.status(400).json({ status: 'error', message: 'margen_max debe ser un número (porcentaje sobre costo)' });
     }
 
+    const ordenClave = req.query.orden ? String(req.query.orden) : null;
+    const orden = ordenClave ? ORDENES_REPORTE[ordenClave] : null;
+    if (ordenClave && !orden) {
+      return res.status(400).json({
+        status: 'error',
+        message: `orden debe ser uno de: ${Object.keys(ORDENES_REPORTE).join(', ')}`
+      });
+    }
+
+    const limite = req.query.limite ? Number(req.query.limite) : null;
+    if (limite !== null && (!Number.isInteger(limite) || limite < 1 || limite > LIMITE_MAXIMO_REPORTE)) {
+      return res.status(400).json({
+        status: 'error',
+        message: `limite debe ser un número entero entre 1 y ${LIMITE_MAXIMO_REPORTE}`
+      });
+    }
+
     // fn_filtrar_platillos también devuelve inactivos; el reporte solo lleva activos.
     // margen_max: solo platillos cuyo %M sobre costo sea menor o igual al valor indicado.
-    const platillos = (await listarPlatillos({ search, categoriaId, restauranteId }))
+    let platillos = (await listarPlatillos({ search, categoriaId, restauranteId }))
       .filter((p) => p.activo)
       .filter((p) => margenMax === null
         || (p.pct_margen_costo !== null && Number(p.pct_margen_costo) <= margenMax));
+
+    // orden y limite se aplican después de filtrar (p. ej. "los 10 con menor %M/costo")
+    if (orden) platillos = [...platillos].sort(orden.comparar);
+    if (limite !== null) platillos = platillos.slice(0, limite);
 
     let restauranteNombre = null;
     if (restauranteId) {
@@ -79,7 +122,9 @@ export const getReportePlatillos = async (req, res, next) => {
       search,
       categoriaNombre: categoriaId ? platillos[0]?.categoria || `#${categoriaId}` : null,
       restauranteNombre,
-      margenMax
+      margenMax,
+      ordenEtiqueta: orden?.etiqueta ?? null,
+      limite
     };
 
     const archivo = await config.generar(platillos, filtros);

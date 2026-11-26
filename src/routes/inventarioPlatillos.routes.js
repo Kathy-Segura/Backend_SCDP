@@ -87,6 +87,14 @@ router.get('/dishes-inventory', verificarAuth, getPlatillos);
  *         name: margen_max
  *         schema: { type: number }
  *         description: Solo platillos con %M sobre costo menor o igual a este valor (ej. 150)
+ *       - in: query
+ *         name: orden
+ *         schema: { type: string, enum: [nombre, margen_asc, margen_desc, costo_desc, precio_desc] }
+ *         description: Orden de las filas (por defecto, el mismo de la tabla)
+ *       - in: query
+ *         name: limite
+ *         schema: { type: integer, minimum: 1, maximum: 10000 }
+ *         description: Número máximo de filas (se aplica después de filtrar y ordenar)
  *     responses:
  *       200:
  *         description: Archivo PDF o XLSX (Content-Disposition attachment)
