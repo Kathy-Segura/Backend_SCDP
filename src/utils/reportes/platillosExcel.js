@@ -8,7 +8,8 @@ import {
 } from './platillosReporte.util.js';
 
 const COLOR_ENCABEZADO = 'FF1F2937';
-const FORMATO_MONTO = '#,##0.00';
+// Las celdas siguen siendo numéricas (se pueden sumar); solo se muestra "C$"
+const FORMATO_MONTO = '"C$" #,##0.00';
 
 // Genera el .xlsx en memoria y devuelve un Buffer
 export const generarExcelPlatillos = async (platillos, filtros) => {
@@ -25,7 +26,7 @@ export const generarExcelPlatillos = async (platillos, filtros) => {
     { key: 'categoria', width: 26 },
     { key: 'precio_venta', width: 15 },
     { key: 'costo', width: 15 },
-    { key: 'margen', width: 24 }
+    { key: 'margen', width: 28 }
   ];
 
   // Encabezado del reporte
