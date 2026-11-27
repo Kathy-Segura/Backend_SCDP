@@ -40,7 +40,7 @@ router.get('/dishes-inventory/categories', verificarAuth, getCategorias);
  * /api/dishes-inventory:
  *   get:
  *     tags: [Modulo de Inventario de Platillos]
- *     summary: Tabla principal de platillos (soporta ?search=, ?categoria_id= y ?estado=)
+ *     summary: Tabla principal de platillos (soporta ?search=, ?categoria_id= y ?restaurante_id=)
  *     parameters:
  *       - in: query
  *         name: search
@@ -50,9 +50,9 @@ router.get('/dishes-inventory/categories', verificarAuth, getCategorias);
  *         name: categoria_id
  *         schema: { type: integer }
  *       - in: query
- *         name: estado
- *         schema: { type: string, enum: [activos, inactivos, todos], default: activos }
- *         description: NUEVO - permite ver/buscar platillos dados de baja para reactivarlos
+ *         name: restaurante_id
+ *         schema: { type: integer }
+ *         description: Solo platillos de ese restaurante (lista en /api/dishes/restaurants)
  *     responses:
  *       200:
  *         description: Platillos con costo y margen
