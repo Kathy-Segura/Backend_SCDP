@@ -28,11 +28,10 @@ export const formatearMoneda = (valor) => {
   return n === null ? '-' : `${MONEDA} ${formatoNumero.format(n)}`;
 };
 
-// Columna combinada "M Bruto / %M costo", p. ej. "C$ 219.91 / 477.08 %"
-export const formatearMargen = (margenBruto, pctMargenCosto) => {
-  const pct = aNumero(pctMargenCosto);
-  const pctTexto = pct === null ? '-' : `${formatoNumero.format(pct)} %`;
-  return `${formatearMoneda(margenBruto)} / ${pctTexto}`;
+// %M sobre costo ya viene en puntos porcentuales (p. ej. 165.34 -> "165.34 %")
+export const formatearPorcentaje = (valor) => {
+  const n = aNumero(valor);
+  return n === null ? '-' : `${formatoNumero.format(n)} %`;
 };
 
 export const fechaGeneracion = () =>
@@ -56,10 +55,24 @@ export const describirFiltros = ({ search, categoriaNombre, restauranteNombre, m
   return partes.length ? partes.join('   |   ') : 'Sin filtros (todos los platillos activos)';
 };
 
+// Totales de la fila final del reporte (sobre las filas que se muestran,
+// es decir, ya filtradas, ordenadas y limitadas)
+export const calcularTotales = (platillos) => {
+  const sumar = (campo) => platillos.reduce((s, p) => s + (aNumero(p[campo]) ?? 0), 0);
+  const redondear = (n) => Math.round(n * 100) / 100;
+  return {
+    cantidad: platillos.length,
+    precio_venta: redondear(sumar('precio_venta')),
+    costo: redondear(sumar('costo')),
+    margen_bruto: redondear(sumar('margen_bruto'))
+  };
+};
+
 export const COLUMNAS = [
   { clave: 'platillo', titulo: 'Platillo' },
   { clave: 'categoria', titulo: 'Categoría' },
   { clave: 'precio_venta', titulo: 'Precio venta' },
   { clave: 'costo', titulo: 'Costo Unit' },
-  { clave: 'margen', titulo: 'M Bruto / %M costo' }
+  { clave: 'margen_bruto', titulo: 'M Bruto' },
+  { clave: 'pct_margen_costo', titulo: '%M/costo' }
 ];

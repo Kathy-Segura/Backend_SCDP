@@ -1,7 +1,8 @@
 import PDFDocument from 'pdfkit';
 import {
   formatearMoneda,
-  formatearMargen,
+  formatearPorcentaje,
+  calcularTotales,
   fechaGeneracion,
   describirFiltros,
   COLUMNAS
@@ -11,8 +12,8 @@ const MARGEN = 40;
 const ALTO_FILA = 20;
 const RELLENO = 5;
 // Proporción del ancho útil para cada columna (suma 1)
-const PROPORCIONES = [0.3, 0.18, 0.14, 0.14, 0.24];
-const ALINEACIONES = ['left', 'left', 'right', 'right', 'right'];
+const PROPORCIONES = [0.28, 0.17, 0.14, 0.14, 0.14, 0.13];
+const ALINEACIONES = ['left', 'left', 'right', 'right', 'right', 'right'];
 
 // Genera el PDF en memoria y devuelve un Buffer
 export const generarPdfPlatillos = (platillos, filtros) =>
@@ -37,15 +38,18 @@ export const generarPdfPlatillos = (platillos, filtros) =>
       return `${recortado.trimEnd()}...`;
     };
 
-    const dibujarFila = (valores, y, { encabezado = false, sombreada = false } = {}) => {
+    const dibujarFila = (valores, y, { encabezado = false, sombreada = false, total = false } = {}) => {
       if (encabezado) {
         doc.rect(MARGEN, y, anchoUtil, ALTO_FILA).fill('#1F2937');
+      } else if (total) {
+        doc.rect(MARGEN, y, anchoUtil, ALTO_FILA).fill('#E5E7EB');
+        doc.moveTo(MARGEN, y).lineTo(MARGEN + anchoUtil, y).lineWidth(1).strokeColor('#1F2937').stroke();
       } else if (sombreada) {
         doc.rect(MARGEN, y, anchoUtil, ALTO_FILA).fill('#F3F4F6');
       }
       doc
         .fillColor(encabezado ? '#FFFFFF' : '#111827')
-        .font(encabezado ? 'Helvetica-Bold' : 'Helvetica')
+        .font(encabezado || total ? 'Helvetica-Bold' : 'Helvetica')
         .fontSize(9);
 
       let x = MARGEN;
@@ -91,13 +95,38 @@ export const generarPdfPlatillos = (platillos, filtros) =>
           p.categoria,
           formatearMoneda(p.precio_venta),
           formatearMoneda(p.costo),
-          formatearMargen(p.margen_bruto, p.pct_margen_costo)
+          formatearMoneda(p.margen_bruto),
+          formatearPorcentaje(p.pct_margen_costo)
         ],
         y,
         { sombreada: indice % 2 === 1 }
       );
       y += ALTO_FILA;
     });
+
+    // Fila de totales al final del reporte
+    if (platillos.length > 0) {
+      if (y + ALTO_FILA > limiteInferior()) {
+        doc.addPage();
+        y = MARGEN;
+        dibujarFila(titulos, y, { encabezado: true });
+        y += ALTO_FILA;
+      }
+      const totales = calcularTotales(platillos);
+      dibujarFila(
+        [
+          `TOTAL (${totales.cantidad} platillos)`,
+          '',
+          formatearMoneda(totales.precio_venta),
+          formatearMoneda(totales.costo),
+          formatearMoneda(totales.margen_bruto),
+          ''
+        ],
+        y,
+        { total: true }
+      );
+      y += ALTO_FILA;
+    }
 
     // Numeración de páginas
     const { start, count } = doc.bufferedPageRange();
