@@ -165,11 +165,18 @@ export const getCategorias = async (req, res, next) => {
 // Tabla principal (soporta ?search= y ?categoria_id=)
 export const getPlatillos = async (req, res, next) => {
   try {
-    const { search, categoria_id } = req.query;
+    const { search, categoria_id, restaurante_id } = req.query;
+
+    // restaurante_id es opcional; sin él la tabla se comporta igual que antes
+    const restauranteId = restaurante_id ? Number(restaurante_id) : null;
+    if (restauranteId !== null && !Number.isInteger(restauranteId)) {
+      return res.status(400).json({ status: 'error', message: 'restaurante_id debe ser un número entero' });
+    }
 
     const data = await listarPlatillos({
       search: search?.trim() || null,
-      categoriaId: categoria_id ? Number(categoria_id) : null
+      categoriaId: categoria_id ? Number(categoria_id) : null,
+      restauranteId
     });
     res.json({ status: 'ok', data });
   } catch (error) {
